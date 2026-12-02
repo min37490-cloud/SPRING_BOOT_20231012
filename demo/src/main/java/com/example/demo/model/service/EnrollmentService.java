@@ -70,6 +70,20 @@ public class EnrollmentService {
         }
         return postIds.size();
     }
+    /*@Transactional
+    public void cancel(String username, Long enrollmentId) {
+        Enrollment enrollment = enrollmentRepository.findById(enrollmentId)
+                .orElseThrow(() -> new IllegalStateException("신청 내역이 없습니다."));
+
+        if (!enrollment.getMember().getUsername().equals(username)) {
+            throw new AccessDeniedException("본인의 신청만 취소할 수 있습니다.");
+        }
+
+        enrollmentRepository.delete(enrollment);
+
+        Post post = enrollment.getPost();
+        post.setAppliedCount(post.getAppliedCount() - 1);
+    }*/
     @Transactional
     public void cancel(String username, Long enrollmentId) {
         Enrollment enrollment = enrollmentRepository.findById(enrollmentId)
@@ -83,6 +97,14 @@ public class EnrollmentService {
 
         Post post = enrollment.getPost();
         post.setAppliedCount(post.getAppliedCount() - 1);
+
+        // [12주차] 연습 ① : 취소도 실시간 (커밋되면 RealtimeNotifier 가 보낸다)
+        eventPublisher.publishEvent(SeatMessage.from(post)); // 남은 자리가 다시 늘어난다
+        String writer = post.getAuthor().getUsername();
+        if (!writer.equals(username)) { // 모집글 쓴 사람에게 알림 (내 글을 내가 취소하면 생략)
+            eventPublisher.publishEvent(new Notification(writer,
+                    enrollment.getMember().getName() + "님이 '" + post.getTitle() + "' 신청을 취소했습니다.", post.getId()));
+        }
     }
 }
 
