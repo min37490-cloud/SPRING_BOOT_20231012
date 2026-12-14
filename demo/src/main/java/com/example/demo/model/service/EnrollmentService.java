@@ -3,6 +3,7 @@ package com.example.demo.model.service;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.TreeSet; // [13주차] 연습 ① : 번호 순 정렬
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
@@ -43,7 +44,8 @@ public class EnrollmentService {
     }
     Member member = memberRepository.findByUsername(username)
             .orElseThrow(() -> new IllegalStateException("회원이 존재하지 않습니다."));
-    for (Long postId : postIds) {
+    Collection<Long> sortedIds = new TreeSet<>(postIds); // [13주차] 연습 ① : 모두 같은 순서(번호 순)로 잠근다 → 교착 상태가 없다
+    for (Long postId : sortedIds) { // [13주차] 연습 ① : postIds → sortedIds
         Post post = postRepository.findByIdForUpdate(postId) // [13주차] 단계 3 : 잠그고 읽는다 (다른 신청은 줄 서서 기다린다)
             .orElseThrow(() -> new IllegalStateException("삭제된 모집글이 바구니에 있습니다."));
         if (!post.isRecruit()) { // [13주차] 단계 1 : API 는 화면(담기 버튼)을 거치지 않는다 → 서버에서 다시 검사
@@ -76,7 +78,7 @@ public class EnrollmentService {
                                 + post.getAppliedCount() + "/" + post.getCapacity() + ")", post.getId()));
             }
         }
-        return postIds.size();
+        return sortedIds.size(); // [13주차] 연습 ① : 정렬하며 같은 번호는 하나로 합쳐진다 → 실제 신청한 개수
     }
 
     @Transactional
@@ -102,4 +104,3 @@ public class EnrollmentService {
         }
     }
 }
-
